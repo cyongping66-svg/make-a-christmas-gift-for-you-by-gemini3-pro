@@ -1,31 +1,25 @@
-export enum ImageSize {
-  Size_1K = "1K",
-  Size_2K = "2K",
-  Size_4K = "4K"
-}
-
-export interface ChatMessage {
-  role: 'user' | 'model';
-  text: string;
-  timestamp: Date;
-}
 
 export enum AppMode {
   VIEW = 'VIEW',
-  CHAT = 'CHAT',
-  IMAGE = 'IMAGE',
-  TTS = 'TTS',
+  GUESTBOOK = 'GUESTBOOK',
+  UPLOAD = 'UPLOAD',
   WISHES = 'WISHES'
 }
 
-export interface ImageGenerationResult {
-  imageUrl: string | null;
-  loading: boolean;
-  error: string | null;
+export interface Memory {
+  id: string;
+  url: string;
+  timestamp: number;
+  position: [number, number, number]; // x, y, z
 }
 
-export interface TTSResult {
-  isPlaying: boolean;
-  loading: boolean;
-  error: string | null;
+export interface Wish {
+  id: string;
+  text: string;
+  color: string;
+  speed: number;
+  radius: number;
+  yOffset: number;
+  inclination: number; // Tilt of the orbit
+  size: number;
 }

@@ -1,3 +1,4 @@
+
 import React, { useRef, useMemo } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
@@ -10,7 +11,7 @@ const ChristmasTree: React.FC<ChristmasTreeProps> = ({ decorationSeed }) => {
   const pointsRef = useRef<THREE.Points>(null);
   const starRef = useRef<THREE.Mesh>(null);
   
-  // Increased particle count for a very dense, substantial feel
+  // High particle count for solid volume
   const particleCount = 22000;
   
   const { positions, colors, randomValues } = useMemo(() => {
@@ -30,24 +31,20 @@ const ChristmasTree: React.FC<ChristmasTreeProps> = ({ decorationSeed }) => {
 
     for (let i = 0; i < particleCount; i++) {
       // 1. Structure Logic
-      // Height from -7.5 to 7.5
       const t = Math.random(); 
-      const height = t * 15 - 7.5; 
+      const height = t * 16 - 8; // Taller tree
       
-      // Base Cone taper (wider at bottom)
-      let maxRadius = (1 - t) * 8.0; 
+      // Base Cone taper
+      let maxRadius = (1 - t) * 7.5; 
       
-      // Layering effect to simulate pine branches
-      // We create "tiers" of branches using a sine wave
+      // Layering effect (pine boughs)
       const layerPhase = height * 2.5; 
-      const branchExtension = Math.pow(Math.sin(layerPhase), 2) * 1.5; // Squaring makes peaks sharper
+      const branchExtension = Math.pow(Math.sin(layerPhase), 2) * 1.8; 
       maxRadius += branchExtension;
 
-      // Volumetric Filling:
-      // Use sqrt(random) to fill the disc uniformly, so it's not hollow.
-      // We also bias slightly towards the center for a dense core.
+      // Volumetric Filling with center bias
       const rRandom = Math.random();
-      const r = maxRadius * Math.pow(rRandom, 0.4); // Power < 0.5 pushes points out, Power > 0.5 pulls in. 0.4 is balanced.
+      const r = maxRadius * Math.pow(rRandom, 0.45); 
       
       const angle = Math.random() * Math.PI * 2;
 
@@ -56,18 +53,18 @@ const ChristmasTree: React.FC<ChristmasTreeProps> = ({ decorationSeed }) => {
       pos[i * 3 + 2] = r * Math.sin(angle);
 
       // 2. Color Logic
-      const isHighlight = Math.random() > 0.92; // 8% ornaments
+      const isHighlight = Math.random() > 0.95; // Fewer ornaments, mostly dust
       let color;
       
       if (isHighlight) {
          color = highlightColors[Math.floor(Math.random() * highlightColors.length)];
-         rnd[i] = Math.random() + 10; // >10 = Light/Ornament
+         rnd[i] = Math.random() + 10; 
       } else {
          color = mainColorObj.clone();
-         // Vary the green brightness to give depth to the needles
-         const depthShade = (1 - (r / (maxRadius + 0.1))) * 0.5 + 0.5; // Inner is darker
-         color.multiplyScalar(0.5 + Math.random() * 0.5 * depthShade);
-         rnd[i] = Math.random(); // <10 = Leaf
+         // Gradients
+         const depthShade = (1 - (r / (maxRadius + 0.1))) * 0.6 + 0.4;
+         color.multiplyScalar(depthShade);
+         rnd[i] = Math.random(); 
       }
 
       cols[i * 3] = color.r;
@@ -84,18 +81,17 @@ const ChristmasTree: React.FC<ChristmasTreeProps> = ({ decorationSeed }) => {
     const time = state.clock.getElapsedTime();
     
     if (pointsRef.current) {
-      pointsRef.current.rotation.y = time * 0.05;
+      pointsRef.current.rotation.y = time * 0.03; 
 
       const geometry = pointsRef.current.geometry;
       const colorsAttr = geometry.attributes.color as THREE.BufferAttribute;
       
-      // Animation loop
       for (let i = 0; i < particleCount; i++) {
+        // Twinkle logic
         if (randomValues[i] > 10) {
-           // Twinkle lights
            const phase = (randomValues[i] - 10) * 50; 
-           const flicker = Math.sin(time * 2.5 + phase);
-           const brightness = 1.2 + flicker * 0.5; 
+           const flicker = Math.sin(time * 3 + phase);
+           const brightness = 1.5 + flicker * 0.8; 
            
            colorsAttr.setXYZ(
              i, 
@@ -103,6 +99,13 @@ const ChristmasTree: React.FC<ChristmasTreeProps> = ({ decorationSeed }) => {
              originalColors[i*3+1] * brightness, 
              originalColors[i*3+2] * brightness
            );
+        } else if (Math.random() > 0.999) {
+            // Random dust sparkle
+             const sparkle = 2.0;
+             colorsAttr.setXYZ(i, originalColors[i*3]*sparkle, originalColors[i*3+1]*sparkle, originalColors[i*3+2]*sparkle);
+        } else {
+             // Reset dust
+             colorsAttr.setXYZ(i, originalColors[i*3], originalColors[i*3+1], originalColors[i*3+2]);
         }
       }
       colorsAttr.needsUpdate = true;
@@ -110,9 +113,7 @@ const ChristmasTree: React.FC<ChristmasTreeProps> = ({ decorationSeed }) => {
 
     if (starRef.current) {
         starRef.current.rotation.y = -time;
-        starRef.current.position.y = 8.5 + Math.sin(time) * 0.2;
-        const scale = 1.2 + Math.sin(time * 2) * 0.2;
-        starRef.current.scale.set(scale, scale, scale);
+        starRef.current.rotation.z = Math.sin(time) * 0.1;
     }
   });
 
@@ -133,12 +134,12 @@ const ChristmasTree: React.FC<ChristmasTreeProps> = ({ decorationSeed }) => {
             itemSize={3}
           />
         </bufferGeometry>
-        {/* slightly larger size for visibility, slightly lower opacity for blending */}
+        {/* Slightly larger particle size (0.09) to prevent hollow look on high-res */}
         <pointsMaterial
-          size={0.12} 
+          size={0.09} 
           vertexColors
           transparent
-          opacity={0.85} 
+          opacity={0.75} 
           sizeAttenuation={true}
           depthWrite={false}
           blending={THREE.AdditiveBlending}
@@ -146,14 +147,14 @@ const ChristmasTree: React.FC<ChristmasTreeProps> = ({ decorationSeed }) => {
       </points>
 
       {/* Star */}
-      <mesh ref={starRef} position={[0, 8.5, 0]}>
-        <octahedronGeometry args={[1.2, 0]} />
-        <meshBasicMaterial color="#FFD700" toneMapped={false} />
-        <pointLight color="#FFD700" intensity={3} distance={20} decay={2} />
+      <mesh ref={starRef} position={[0, 9, 0]}>
+        <octahedronGeometry args={[1.5, 0]} />
+        <meshStandardMaterial color="#FFD700" emissive="#FFD700" emissiveIntensity={2} toneMapped={false} />
+        <pointLight color="#FFD700" intensity={2} distance={25} decay={2} />
       </mesh>
       
-      {/* Core Glow */}
-      <pointLight position={[0, 0, 0]} color={colors[0] > 0.5 ? "#0f4728" : "#0b2647"} intensity={1.5} distance={12} decay={2} />
+      {/* Inner Glow */}
+      <pointLight position={[0, -2, 0]} color={colors[0] > 0.5 ? "#0f4728" : "#0b2647"} intensity={1.5} distance={15} decay={2} />
     </group>
   );
 };
